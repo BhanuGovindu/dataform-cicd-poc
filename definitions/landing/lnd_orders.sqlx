@@ -1,0 +1,23 @@
+config {
+  type: "table",
+  schema: dataform.projectConfig.vars.landing_dataset,
+  tags: ["landing"],
+  description: "Orders copied from GCS as-is, with ingestion audit columns.",
+  assertions: {
+    nonNull: ["order_id"],
+    uniqueKey: ["order_id"]
+  }
+}
+
+SELECT
+  CAST(order_id AS STRING) AS order_id,
+  CAST(customer_id AS STRING) AS customer_id,
+  CAST(product_id AS STRING) AS product_id,
+  SAFE_CAST(quantity AS INT64) AS quantity,
+  SAFE_CAST(unit_price AS NUMERIC) AS unit_price,
+  UPPER(TRIM(status)) AS status,
+  SAFE_CAST(order_ts AS TIMESTAMP) AS order_ts,
+  CURRENT_TIMESTAMP() AS _ingested_at,
+  '${dataform.projectConfig.vars.env}' AS _env
+FROM
+  ${ref("raw_orders")}

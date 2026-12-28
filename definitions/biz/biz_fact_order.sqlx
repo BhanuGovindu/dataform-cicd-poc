@@ -1,0 +1,30 @@
+config {
+  type: "incremental",
+  tags: ["biz"],
+  uniqueKey: ["order_id"],
+  bigquery: {
+    partitionBy: "order_date",
+    clusterBy: ["customer_key"]
+  },
+  description: "Order fact at order grain, incrementally loaded on order_ts.",
+  assertions: {
+    nonNull: ["order_id", "customer_key", "product_key", "order_amount"]
+  }
+}
+
+SELECT
+  o.order_id,
+  TO_HEX(SHA256(o.customer_id)) AS customer_key,
+  TO_HEX(SHA256(o.product_id)) AS product_key,
+  DATE(o.order_ts) AS order_date,
+  o.order_ts,
+  o.quantity,
+  o.unit_price,
+  o.quantity * o.unit_price AS order_amount,
+  '${constants.CURRENCY}' AS currency,
+  o.status,
+  CURRENT_TIMESTAMP() AS _loaded_at
+FROM
+  ${ref("lnd_orders")} AS o
+WHERE
+  o.status = '${constants.ORDER_STATUS_COMPLETE}' ${when(incremental(), `AND o.order_ts > (SELECT COALESCE(MAX(order_ts), TIMESTAMP('1900-01-01')) FROM ${self()})`)}

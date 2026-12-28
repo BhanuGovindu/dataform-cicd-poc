@@ -1,0 +1,42 @@
+# GCP-native alternative to .github/workflows/pr-validate.yml.
+# Attach to a Cloud Build trigger of type "Pull request" on develop/main.
+# No WIF needed: Cloud Build runs as its own service account.
+steps:
+  - id: format-and-compile
+    name: node:24
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        npm install -g @dataform/cli@3.3.0
+        dataform format
+        git diff --exit-code || { echo "SQLX not formatted"; exit 1; }
+        dataform compile
+
+  - id: sandbox-build
+    name: python:3.12
+    entrypoint: bash
+    env:
+      - 'DATAFORM_PROJECT=${_DATAFORM_PROJECT}'
+      - 'DATAFORM_LOCATION=${_DATAFORM_LOCATION}'
+      - 'DATAFORM_REPOSITORY=${_DATAFORM_REPOSITORY}'
+      - 'DATAFORM_SERVICE_ACCOUNT=${_DATAFORM_SERVICE_ACCOUNT}'
+    args:
+      - -c
+      - |
+        pip install -q -r scripts/requirements.txt
+        python scripts/deploy.py deploy --env pr \
+          --commitish "$BRANCH_NAME" --pr-number "$_PR_NUMBER" --wait
+
+substitutions:
+  # Cloud Build rejects an undeclared substitution, so _PR_NUMBER needs a
+  # default here even though the trigger supplies the real value.
+  _PR_NUMBER: '0'
+  _DATAFORM_PROJECT: dataform-cicd-poc
+  _DATAFORM_LOCATION: us-central1
+  _DATAFORM_REPOSITORY: dataform-cicd-poc
+  _DATAFORM_SERVICE_ACCOUNT: dataform-exec@dataform-cicd-poc.iam.gserviceaccount.com
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1800s

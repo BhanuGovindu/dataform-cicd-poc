@@ -1,0 +1,40 @@
+# Fires on every merge into develop. Incremental run, no approval, no refresh.
+name: deploy-dev
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+env:
+  DATAFORM_PROJECT: ${{ vars.DATAFORM_PROJECT }}
+  DATAFORM_LOCATION: ${{ vars.DATAFORM_LOCATION }}
+  DATAFORM_REPOSITORY: ${{ vars.DATAFORM_REPOSITORY }}
+  DATAFORM_SERVICE_ACCOUNT: ${{ vars.DATAFORM_SERVICE_ACCOUNT }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r scripts/requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.CI_SERVICE_ACCOUNT }}
+      - name: Point the dev release config at this commit
+        run: python scripts/deploy.py release --env dev --commitish develop --no-run
+      - name: Run the dev workflow
+        run: python scripts/deploy.py deploy --env dev --commitish "${{ github.sha }}" --wait

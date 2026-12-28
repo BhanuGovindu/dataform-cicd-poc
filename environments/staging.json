@@ -1,0 +1,23 @@
+{
+  "environment": "staging",
+  "gitBranch": "main",
+  "releaseConfigId": "staging",
+  "codeCompilationConfig": {
+    "defaultDatabase": "dataform-cicd-poc",
+    "defaultSchema": "poc_biz",
+    "defaultLocation": "us-central1",
+    "assertionSchema": "poc_assertions",
+    "schemaSuffix": "stg",
+    "tablePrefix": "",
+    "vars": {
+      "env": "stg",
+      "landing_dataset": "poc_landing",
+      "source_dataset": "poc_raw"
+    }
+  },
+  "invocation": {
+    "includedTags": [],
+    "fullRefresh": false,
+    "transitiveDependenciesIncluded": true
+  }
+}

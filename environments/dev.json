@@ -1,0 +1,23 @@
+{
+  "environment": "dev",
+  "gitBranch": "develop",
+  "releaseConfigId": "dev",
+  "codeCompilationConfig": {
+    "defaultDatabase": "dataform-cicd-poc",
+    "defaultSchema": "poc_biz",
+    "defaultLocation": "us-central1",
+    "assertionSchema": "poc_assertions",
+    "schemaSuffix": "dev",
+    "tablePrefix": "",
+    "vars": {
+      "env": "dev",
+      "landing_dataset": "poc_landing",
+      "source_dataset": "poc_raw"
+    }
+  },
+  "invocation": {
+    "includedTags": [],
+    "fullRefresh": false,
+    "transitiveDependenciesIncluded": true
+  }
+}

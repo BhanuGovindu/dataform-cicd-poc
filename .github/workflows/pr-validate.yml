@@ -1,0 +1,84 @@
+# Runs on every pull request. Nothing here touches dev, staging or prod data:
+# the only BigQuery writes land in an ephemeral poc_*_pr<N> sandbox that the
+# cleanup workflow drops when the PR closes.
+name: pr-validate
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+  id-token: write          # required for Workload Identity Federation
+  pull-requests: write
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DATAFORM_PROJECT: ${{ vars.DATAFORM_PROJECT }}
+  DATAFORM_LOCATION: ${{ vars.DATAFORM_LOCATION }}
+  DATAFORM_REPOSITORY: ${{ vars.DATAFORM_REPOSITORY }}
+  DATAFORM_SERVICE_ACCOUNT: ${{ vars.DATAFORM_SERVICE_ACCOUNT }}
+
+jobs:
+  static-checks:
+    name: format + compile (no BigQuery)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'          # @dataform/cli 3.3.x requires >= 24.15.0
+      - name: Install the Dataform CLI
+        run: npm install -g @dataform/cli@3.3.0
+      - name: Formatting gate
+        run: |
+          dataform format
+          git diff --exit-code || {
+            echo "::error::SQLX files are not formatted. Run 'dataform format' and commit.";
+            exit 1;
+          }
+      - name: Compile with default settings (no credentials needed)
+        run: dataform compile
+
+  sandbox-build:
+    name: build in an isolated PR sandbox
+    needs: static-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r scripts/requirements.txt
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.CI_SERVICE_ACCOUNT }}
+      - name: Compile the PR branch with PR overrides
+        run: |
+          python scripts/deploy.py compile \
+            --env pr \
+            --commitish "${{ github.head_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}"
+      - name: Run the DAG into the PR sandbox (assertions included)
+        run: |
+          python scripts/deploy.py deploy \
+            --env pr \
+            --commitish "${{ github.head_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --wait
+      - name: Comment the sandbox location on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const n = context.payload.pull_request.number;
+            github.rest.issues.createComment({
+              issue_number: n,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `Dataform sandbox built: datasets \`poc_landing_pr${n}\`, \`poc_biz_pr${n}\`, \`poc_assertions_pr${n}\` in \`${{ vars.DATAFORM_PROJECT }}\`.`
+            });

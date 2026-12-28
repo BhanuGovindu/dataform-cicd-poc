@@ -1,0 +1,53 @@
+# Production deploys are tag-driven and gated. Protect the "prod" GitHub
+# environment with required reviewers so this job waits for an approval.
+name: deploy-prod
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Git tag to release
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  DATAFORM_PROJECT: ${{ vars.DATAFORM_PROJECT }}
+  DATAFORM_LOCATION: ${{ vars.DATAFORM_LOCATION }}
+  DATAFORM_REPOSITORY: ${{ vars.DATAFORM_REPOSITORY }}
+  DATAFORM_SERVICE_ACCOUNT: ${{ vars.DATAFORM_SERVICE_ACCOUNT }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: prod          # <- required reviewers live here
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r scripts/requirements.txt
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.CI_SERVICE_ACCOUNT }}
+      - name: Resolve the tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG" ]; then TAG="${GITHUB_REF#refs/tags/}"; fi
+          echo "value=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Pin the prod release config to the tag and run it
+        run: |
+          python scripts/deploy.py release --env prod \
+            --commitish "${{ steps.tag.outputs.value }}" --wait
+      - name: Refresh the scheduled prod workflow config
+        run: python scripts/deploy.py schedule --env prod

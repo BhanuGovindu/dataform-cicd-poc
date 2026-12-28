@@ -1,0 +1,12 @@
+# Baseline compilation settings. CI never edits this file.
+# Per-environment differences are applied as *compilation overrides*
+# (see environments/*.json) so the same commit compiles into dev, stg or prod.
+defaultProject: dataform-cicd-poc
+defaultLocation: us-central1
+defaultDataset: poc_biz
+defaultAssertionDataset: poc_assertions
+dataformCoreVersion: 3.3.0
+vars:
+  env: dev
+  landing_dataset: poc_landing
+  source_dataset: poc_raw

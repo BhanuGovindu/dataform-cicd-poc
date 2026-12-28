@@ -1,0 +1,15 @@
+config {
+  type: "assertion",
+  tags: ["reporting"],
+  description: "Fails the run if any reporting day shows negative revenue."
+}
+
+SELECT
+  order_date,
+  country,
+  category,
+  revenue
+FROM
+  ${ref("rpt_sales_summary")}
+WHERE
+  revenue < 0

@@ -1,0 +1,20 @@
+config {
+  type: "table",
+  tags: ["biz"],
+  description: "Conformed customer dimension.",
+  assertions: {
+    nonNull: ["customer_key", "customer_id"],
+    uniqueKey: ["customer_key"]
+  }
+}
+
+SELECT
+  TO_HEX(SHA256(customer_id)) AS customer_key,
+  customer_id,
+  customer_name,
+  country,
+  signup_date,
+  DATE_DIFF(CURRENT_DATE(), signup_date, DAY) AS tenure_days,
+  CURRENT_TIMESTAMP() AS _loaded_at
+FROM
+  ${ref("lnd_customers")}

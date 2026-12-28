@@ -1,0 +1,25 @@
+{
+  "environment": "prod",
+  "gitBranch": "main",
+  "releaseConfigId": "prod",
+  "cronSchedule": "0 2 * * *",
+  "timeZone": "Asia/Kolkata",
+  "codeCompilationConfig": {
+    "defaultDatabase": "dataform-cicd-poc",
+    "defaultSchema": "poc_biz",
+    "defaultLocation": "us-central1",
+    "assertionSchema": "poc_assertions",
+    "schemaSuffix": "prd",
+    "tablePrefix": "",
+    "vars": {
+      "env": "prd",
+      "landing_dataset": "poc_landing",
+      "source_dataset": "poc_raw"
+    }
+  },
+  "invocation": {
+    "includedTags": [],
+    "fullRefresh": false,
+    "transitiveDependenciesIncluded": true
+  }
+}

@@ -1,0 +1,36 @@
+# GCP-native alternative to the deploy-dev / deploy-staging / deploy-prod
+# workflows. Create one push trigger per environment and set _ENV and
+# _COMMITISH in the trigger's substitutions:
+#   develop branch -> _ENV=dev      _COMMITISH=develop
+#   main branch    -> _ENV=staging  _COMMITISH=main
+#   tag v*         -> _ENV=prod     _COMMITISH=$TAG_NAME
+# Cloud Build has no native approval gate per environment: for prod, use a
+# manual trigger, or require approval on the trigger itself.
+steps:
+  - id: deploy
+    name: python:3.12
+    entrypoint: bash
+    env:
+      - 'DATAFORM_PROJECT=${_DATAFORM_PROJECT}'
+      - 'DATAFORM_LOCATION=${_DATAFORM_LOCATION}'
+      - 'DATAFORM_REPOSITORY=${_DATAFORM_REPOSITORY}'
+      - 'DATAFORM_SERVICE_ACCOUNT=${_DATAFORM_SERVICE_ACCOUNT}'
+    args:
+      - -c
+      - |
+        pip install -q -r scripts/requirements.txt
+        python scripts/deploy.py release --env "$_ENV" \
+          --commitish "$_COMMITISH" --wait $_EXTRA_FLAGS
+
+substitutions:
+  _ENV: dev
+  _COMMITISH: develop
+  _EXTRA_FLAGS: ''
+  _DATAFORM_PROJECT: dataform-cicd-poc
+  _DATAFORM_LOCATION: us-central1
+  _DATAFORM_REPOSITORY: dataform-cicd-poc
+  _DATAFORM_SERVICE_ACCOUNT: dataform-exec@dataform-cicd-poc.iam.gserviceaccount.com
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+timeout: 3600s

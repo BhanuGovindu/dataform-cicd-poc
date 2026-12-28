@@ -1,0 +1,18 @@
+config {
+  type: "table",
+  tags: ["biz"],
+  description: "Conformed product dimension.",
+  assertions: {
+    nonNull: ["product_key", "product_id"],
+    uniqueKey: ["product_key"]
+  }
+}
+
+SELECT
+  TO_HEX(SHA256(product_id)) AS product_key,
+  product_id,
+  product_name,
+  category,
+  CURRENT_TIMESTAMP() AS _loaded_at
+FROM
+  ${ref("lnd_products")}

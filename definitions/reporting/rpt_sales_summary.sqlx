@@ -1,0 +1,28 @@
+config {
+  type: "view",
+  tags: ["reporting"],
+  description: "Reporting view: daily sales by country and category."
+}
+
+SELECT
+  f.order_date,
+  c.country,
+  p.category,
+  COUNT(DISTINCT f.order_id) AS orders,
+  SUM(f.quantity) AS units,
+  SUM(f.order_amount) AS revenue,
+  ANY_VALUE(f.currency) AS currency
+FROM
+  ${ref("biz_fact_order")} AS f
+JOIN
+  ${ref("biz_dim_customer")} AS c
+USING
+  (customer_key)
+JOIN
+  ${ref("biz_dim_product")} AS p
+USING
+  (product_key)
+GROUP BY
+  1,
+  2,
+  3

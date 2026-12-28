@@ -1,0 +1,7 @@
+config {
+  type: "declaration",
+  database: dataform.projectConfig.defaultDatabase,
+  schema: dataform.projectConfig.vars.source_dataset,
+  name: "raw_orders",
+  description: "External table over the GCS landing bucket - orders CSV drop."
+}

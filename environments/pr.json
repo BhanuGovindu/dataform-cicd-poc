@@ -1,0 +1,24 @@
+{
+  "environment": "pr",
+  "gitBranch": "",
+  "releaseConfigId": "",
+  "comment": "Ephemeral PR sandbox. schemaSuffix is replaced at runtime with pr<NUMBER> by scripts/deploy.py.",
+  "codeCompilationConfig": {
+    "defaultDatabase": "dataform-cicd-poc",
+    "defaultSchema": "poc_biz",
+    "defaultLocation": "us-central1",
+    "assertionSchema": "poc_assertions",
+    "schemaSuffix": "pr",
+    "tablePrefix": "",
+    "vars": {
+      "env": "pr",
+      "landing_dataset": "poc_landing",
+      "source_dataset": "poc_raw"
+    }
+  },
+  "invocation": {
+    "includedTags": [],
+    "fullRefresh": true,
+    "transitiveDependenciesIncluded": true
+  }
+}

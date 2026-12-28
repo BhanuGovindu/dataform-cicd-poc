@@ -1,0 +1,19 @@
+config {
+  type: "table",
+  schema: dataform.projectConfig.vars.landing_dataset,
+  tags: ["landing"],
+  description: "Products copied from GCS as-is, with ingestion audit columns.",
+  assertions: {
+    nonNull: ["product_id"],
+    uniqueKey: ["product_id"]
+  }
+}
+
+SELECT
+  CAST(product_id AS STRING) AS product_id,
+  TRIM(product_name) AS product_name,
+  UPPER(TRIM(category)) AS category,
+  CURRENT_TIMESTAMP() AS _ingested_at,
+  '${dataform.projectConfig.vars.env}' AS _env
+FROM
+  ${ref("raw_products")}
