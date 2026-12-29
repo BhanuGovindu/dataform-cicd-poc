@@ -175,8 +175,32 @@ class DataformClient:
         except DataformApiError as exc:
             if exc.status != 409:
                 raise
-            mask = ",".join(body.keys())
-            return self._call("PATCH", name, params={"updateMask": mask}, json=body)
+
+        # The release config already exists. codeCompilationConfig is immutable
+        # once set, so it must be left out of the update mask or the PATCH is
+        # rejected with "update_mask contains immutable fields".
+        mutable = {k: v for k, v in body.items() if k != "codeCompilationConfig"}
+        updated = self._call(
+            "PATCH",
+            name,
+            params={"updateMask": ",".join(mutable.keys())},
+            json=mutable,
+        )
+
+        # Warn if the stored compilation config has drifted from the file. Only
+        # scheduled runs use it - deploy.py creates its own compilation result
+        # for every invocation - so this is a warning, not an error.
+        live = updated.get("codeCompilationConfig") or {}
+        wanted = code_compilation_config or {}
+        drift = [k for k, v in wanted.items() if live.get(k) != v]
+        if drift:
+            print(
+                f"warning: release config '{release_config_id}' was created with a "
+                f"different compilation config and these keys cannot be updated: "
+                f"{', '.join(sorted(drift))}. Delete and recreate the release "
+                f"config if scheduled runs must pick the new values up."
+            )
+        return updated
 
     def upsert_workflow_config(
         self,
