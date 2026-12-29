@@ -71,8 +71,14 @@ def main() -> None:
     if args.dry_run:
         print(sql)
         return
+    # Flatten to a single line before handing it to bq. On Windows bq is a .cmd
+    # shim, so the argument list is turned back into a command line: embedded
+    # newlines leave cmd.exe waiting for the rest of the command and the call
+    # hangs with no output. The SQL carries no -- comments, so collapsing
+    # whitespace is safe.
+    one_line = " ".join(sql.split())
     cmd = [exe("bq"), "--project_id", args.project, "--location", args.location,
-           "query", "--use_legacy_sql=false", sql]
+           "query", "--use_legacy_sql=false", one_line]
     print("+ bq query (seed poc_raw)")
     sys.exit(subprocess.run(cmd).returncode)
 
