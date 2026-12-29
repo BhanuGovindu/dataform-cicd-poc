@@ -2,6 +2,7 @@ config {
   type: "incremental",
   tags: ["biz"],
   uniqueKey: ["order_id"],
+  onSchemaChange: "EXTEND",
   bigquery: {
     partitionBy: "order_date",
     clusterBy: ["customer_key"]
@@ -21,6 +22,9 @@ SELECT
   o.quantity,
   o.unit_price,
   o.quantity * o.unit_price AS order_amount,
+  EXTRACT(YEAR
+  FROM
+    o.order_ts) AS order_year,
   '${constants.CURRENCY}' AS currency,
   o.status,
   CURRENT_TIMESTAMP() AS _loaded_at
